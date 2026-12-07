@@ -1,6 +1,9 @@
 import xml.etree.ElementTree as ET
+from decimal import Decimal
 
 from leather import svg, theme
+from leather.scales.base import Scale
+from leather.scales.linear import Linear
 
 
 class Axis:
@@ -19,13 +22,33 @@ class Axis:
         self._tick_formatter = tick_formatter
         self._name = str(name) if name is not None else None
 
+    def _get_tick_formatter(self, scale, tick_values):
+        if self._tick_formatter is not None:
+            return self._tick_formatter
+
+        if isinstance(scale, Linear) and getattr(scale.format_tick, '__func__', None) is Scale.format_tick:
+            # Match the precision of the most precise fixed-point tick.
+            precision = 0
+            for value in tick_values:
+                text = str(value)
+                if 'e' in text.lower():
+                    return scale.format_tick
+                number = Decimal(text)
+                if not number.is_finite():
+                    return scale.format_tick
+                precision = max(precision, -number.as_tuple().exponent)
+
+            return lambda value, i, count: format(Decimal(str(value)), '.%df' % precision)
+
+        return scale.format_tick
+
     def _estimate_left_tick_width(self, scale):
         """
         Estimate the y axis space used by tick labels.
         """
         tick_values = self._ticks or scale.ticks()
         tick_count = len(tick_values)
-        tick_formatter = self._tick_formatter or scale.format_tick
+        tick_formatter = self._get_tick_formatter(scale, tick_values)
         max_len = 0
 
         for i, value in enumerate(tick_values):
@@ -100,7 +123,7 @@ class Axis:
 
         tick_values = self._ticks or scale.ticks()
         tick_count = len(tick_values)
-        tick_formatter = self._tick_formatter or scale.format_tick
+        tick_formatter = self._get_tick_formatter(scale, tick_values)
 
         zero_tick_group = None
 
