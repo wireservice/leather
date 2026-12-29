@@ -21,7 +21,8 @@ release = version
 extensions = [
     'sphinx.ext.autosummary',
     'sphinx.ext.autodoc',
-    'sphinx.ext.intersphinx'
+    'sphinx.ext.intersphinx',
+    'sphinx.ext.extlinks'
 ]
 
 templates_path = ['_templates']
@@ -42,4 +43,8 @@ autodoc_default_options = {
 
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3', None)
+}
+
+extlinks = {
+    'pr': ('https://github.com/wireservice/leather/pull/%s', '#%s'),
 }
