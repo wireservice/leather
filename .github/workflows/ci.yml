@@ -9,13 +9,21 @@ jobs:
         os: [macos-latest, windows-latest, ubuntu-latest]
         python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', pypy-3.11]
     steps:
+      - if: matrix.os == 'ubuntu-latest'
+        name: Install lxml requirements
+        run: |
+          sudo apt update
+          sudo apt install libxml2-dev libxslt-dev
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: pip install .[test]
+      # lxml has no wheels for PyPy. On Windows, STATICBUILD builds its libxml2 and libxslt dependencies with vcpkg.
+      - env:
+          STATICBUILD: ${{ matrix.os == 'windows-latest' && startsWith(matrix.python-version, 'pypy') && 'true' || '' }}
+        run: pip install .[test]
       - run: pytest --cov leather
       - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
